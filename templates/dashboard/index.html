@@ -1,0 +1,371 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Dashboard - InGenIA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Dashboard de Reclutamiento</h2>
+        <p class="text-muted mb-0">Sistema de selección con Machine Learning</p>
+    </div>
+    <div>
+        <a href="{% url 'ml_pipeline:batch_predict' %}" class="btn btn-primary">
+            <i class="bi bi-cpu"></i> Procesar Candidatos ({{ pending }})
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Total Candidatos</div>
+                    <div class="value text-primary">{{ total_candidates }}</div>
+                    <div class="small text-muted">{{ processed }} procesados</div>
+                </div>
+                <div class="icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Recomendados</div>
+                    <div class="value text-success">{{ recommended }}</div>
+                    <div class="small text-success">
+                        {% widthratio recommended total_candidates 100 %}% del total
+                    </div>
+                </div>
+                <div class="icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Para Revisar</div>
+                    <div class="value text-warning">{{ review }}</div>
+                    <div class="small text-muted">Requieren evaluación</div>
+                </div>
+                <div class="icon bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-exclamation-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Rechazados</div>
+                    <div class="value text-danger">{{ rejected }}</div>
+                    <div class="small text-muted">No recomendados</div>
+                </div>
+                <div class="icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-x-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h5><i class="bi bi-pie-chart me-2"></i>Distribución de Recomendaciones</h5>
+            <canvas id="recommendationsChart" height="250"></canvas>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h5><i class="bi bi-mortarboard me-2"></i>Por Nivel Educativo</h5>
+            <canvas id="educationChart" height="250"></canvas>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h5><i class="bi bi-globe me-2"></i>Por País</h5>
+            <canvas id="countryChart" height="250"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Second Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="chart-card">
+            <h5><i class="bi bi-bar-chart me-2"></i>Distribución de Scores ML</h5>
+            <canvas id="scoresChart" height="150"></canvas>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h5><i class="bi bi-cpu me-2"></i>Métricas del Modelo</h5>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>F1-Score</span>
+                    <span class="fw-bold">{{ model_metrics.f1_score|floatformat:2 }}%</span>
+                </div>
+                <div class="progress progress-thin">
+                    <div class="progress-bar bg-primary" style="width: {{ model_metrics.f1_score|floatformat:0 }}%"></div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Recall</span>
+                    <span class="fw-bold">{{ model_metrics.recall|floatformat:2 }}%</span>
+                </div>
+                <div class="progress progress-thin">
+                    <div class="progress-bar bg-success" style="width: {{ model_metrics.recall|floatformat:0 }}%"></div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Precision</span>
+                    <span class="fw-bold">{{ model_metrics.precision|floatformat:2 }}%</span>
+                </div>
+                <div class="progress progress-thin">
+                    <div class="progress-bar bg-info" style="width: {{ model_metrics.precision|floatformat:0 }}%"></div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>AUC-ROC</span>
+                    <span class="fw-bold">{{ model_metrics.auc_roc }}</span>
+                </div>
+                <div class="progress progress-thin">
+                    <div class="progress-bar bg-warning" style="width: {{ model_metrics.auc_roc|floatformat:0 }}%"></div>
+                </div>
+            </div>
+            <div class="text-center mt-3">
+                <small class="text-muted">Random Forest con SMOTE</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tables Row -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="chart-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Candidatos Recientes</h5>
+                <a href="{% url 'candidates:list' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Posición</th>
+                            <th>Score</th>
+                            <th>Recomendación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for candidate in recent_candidates %}
+                        <tr class="candidate-row">
+                            <td>
+                                <a href="{% url 'candidates:detail' candidate.pk %}" class="text-decoration-none">
+                                    {{ candidate.candidato_id }}
+                                </a>
+                            </td>
+                            <td class="text-muted">{{ candidate.especialidad_tecnica }}</td>
+                            <td>
+                                {% if candidate.ml_score %}
+                                    <span class="fw-bold">{{ candidate.ml_score|floatformat:0 }}%</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if candidate.ml_recommendation %}
+                                    <span class="badge badge-{{ candidate.get_recommendation_class }}">
+                                        {{ candidate.ml_recommendation }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Pendiente</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                No hay candidatos aún. <a href="{% url 'candidates:create' %}">Agregar uno</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="chart-card">
+            <h5><i class="bi bi-trophy me-2"></i>Top Candidatos Recomendados</h5>
+            <div class="list-group list-group-flush">
+                {% for candidate in top_candidates %}
+                <a href="{% url 'candidates:detail' candidate.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ candidate.candidato_id }}</strong>
+                        <br>
+                        <small class="text-muted">{{ candidate.especialidad_tecnica }}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-success fs-6">{{ candidate.ml_score|floatformat:0 }}%</span>
+                        <br>
+                        <small class="text-muted">{{ candidate.años_experiencia|floatformat:1 }} anos exp.</small>
+                    </div>
+                </a>
+                {% empty %}
+                <div class="text-center text-muted py-4">
+                    No hay candidatos recomendados aún
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    // Gráfico de Recomendaciones (Doughnut)
+    fetch('{% url "dashboard:api_chart_data" %}?type=recommendations')
+        .then(response => response.json())
+        .then(data => {
+            new Chart(document.getElementById('recommendationsChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.values,
+                        backgroundColor: data.colors || ['#2ec4b6', '#ff9f1c', '#e71d36'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        });
+
+    // Gráfico de Educación
+    fetch('{% url "dashboard:api_chart_data" %}?type=education')
+        .then(response => response.json())
+        .then(data => {
+            new Chart(document.getElementById('educationChart'), {
+                type: 'pie',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.values,
+                        backgroundColor: [
+                            '#4361ee', '#3a0ca3', '#7209b7', '#f72585', '#4cc9f0'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        });
+
+    // Gráfico de País
+    fetch('{% url "dashboard:api_chart_data" %}?type=country')
+        .then(response => response.json())
+        .then(data => {
+            new Chart(document.getElementById('countryChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Candidatos',
+                        data: data.values,
+                        backgroundColor: '#4361ee',
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        });
+
+    // Gráfico de Scores ML
+    fetch('{% url "dashboard:api_chart_data" %}?type=scores')
+        .then(response => response.json())
+        .then(data => {
+            new Chart(document.getElementById('scoresChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Candidatos',
+                        data: data.values,
+                        backgroundColor: [
+                            '#e71d36', '#ff9f1c', '#ffd166', '#06d6a0', '#2ec4b6'
+                        ],
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        });
+
+});
+</script>
+{% endblock %}

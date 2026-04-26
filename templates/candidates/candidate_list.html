@@ -1,0 +1,233 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Candidatos - InGenIA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Candidatos</h2>
+        <p class="text-muted mb-0">{{ total_count }} candidatos en total</p>
+    </div>
+    <div>
+        <a href="{% url 'candidates:upload_csv' %}" class="btn btn-outline-primary me-2">
+            <i class="bi bi-upload"></i> Importar CSV
+        </a>
+        <a href="{% url 'candidates:create' %}" class="btn btn-primary">
+            <i class="bi bi-plus"></i> Nuevo Candidato
+        </a>
+    </div>
+</div>
+
+<!-- Filtros rápidos -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card text-center {% if request.GET.recommendation == 'RECOMENDADO' %}border border-success{% endif %}">
+            <a href="?recommendation=RECOMENDADO" class="text-decoration-none">
+                <div class="text-success display-6">{{ recommended_count }}</div>
+                <div class="text-muted">Recomendados</div>
+            </a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card text-center {% if request.GET.recommendation == 'REVISAR' %}border border-warning{% endif %}">
+            <a href="?recommendation=REVISAR" class="text-decoration-none">
+                <div class="text-warning display-6">{{ review_count }}</div>
+                <div class="text-muted">Para Revisar</div>
+            </a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card text-center {% if request.GET.recommendation == 'RECHAZADO' %}border border-danger{% endif %}">
+            <a href="?recommendation=RECHAZADO" class="text-decoration-none">
+                <div class="text-danger display-6">{{ rejected_count }}</div>
+                <div class="text-muted">Rechazados</div>
+            </a>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card text-center">
+            <a href="{% url 'candidates:list' %}" class="text-decoration-none">
+                <div class="text-primary display-6">{{ total_count }}</div>
+                <div class="text-muted">Ver Todos</div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Búsqueda y filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="Buscar por ID, universidad..."
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-2">
+                <select name="departamento" class="form-select">
+                    <option value="">Departamento</option>
+                    {% for code, label in departamentos %}
+                    <option value="{{ code }}" {% if request.GET.departamento == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="especialidad" class="form-select">
+                    <option value="">Especialidad</option>
+                    {% for code, label in especialidades %}
+                    <option value="{{ code }}" {% if request.GET.especialidad == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">Estado</option>
+                    <option value="new" {% if request.GET.status == 'new' %}selected{% endif %}>Nuevo</option>
+                    <option value="screening" {% if request.GET.status == 'screening' %}selected{% endif %}>Screening</option>
+                    <option value="interview" {% if request.GET.status == 'interview' %}selected{% endif %}>Entrevista</option>
+                    <option value="hired" {% if request.GET.status == 'hired' %}selected{% endif %}>Contratado</option>
+                    <option value="rejected" {% if request.GET.status == 'rejected' %}selected{% endif %}>Rechazado</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Buscar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla de candidatos -->
+<div class="chart-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID / Especialidad</th>
+                    <th>Departamento</th>
+                    <th>Experiencia</th>
+                    <th>Score ML</th>
+                    <th>Recomendación</th>
+                    <th>Contratado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for candidate in candidates %}
+                <tr class="candidate-row">
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                <i class="bi bi-person text-primary"></i>
+                            </div>
+                            <div>
+                                <a href="{% url 'candidates:detail' candidate.pk %}" class="fw-bold text-decoration-none">
+                                    {{ candidate.candidato_id }}
+                                </a>
+                                <br>
+                                <small class="text-muted">{{ candidate.especialidad_tecnica }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bg-info bg-opacity-75">{{ candidate.departamento }}</span>
+                    </td>
+                    <td>
+                        <strong>{{ candidate.años_experiencia|floatformat:1 }}</strong> años
+                        <br>
+                        <span class="badge badge-{{ candidate.get_seniority_badge_class }}">{{ candidate.nivel_experiencia }}</span>
+                    </td>
+                    <td>
+                        {% if candidate.ml_score %}
+                            <div class="d-flex align-items-center">
+                                <div class="progress flex-grow-1 me-2" style="height: 8px; width: 60px;">
+                                    <div class="progress-bar bg-{% if candidate.ml_score >= 60 %}success{% elif candidate.ml_score >= 40 %}warning{% else %}danger{% endif %}"
+                                         style="width: {{ candidate.ml_score|floatformat:0 }}%"></div>
+                                </div>
+                                <span class="fw-bold">{{ candidate.ml_score|floatformat:0 }}%</span>
+                            </div>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if candidate.ml_recommendation %}
+                            <span class="badge badge-{{ candidate.get_recommendation_class }}">
+                                {{ candidate.ml_recommendation }}
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary">Pendiente</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if candidate.contratado %}
+                            <span class="badge bg-success">Si</span>
+                        {% else %}
+                            <span class="badge bg-secondary">No</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'candidates:detail' candidate.pk %}" class="btn btn-outline-primary" title="Ver">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if not candidate.ml_processed %}
+                            <a href="{% url 'candidates:predict' candidate.pk %}" class="btn btn-outline-success" title="Procesar ML">
+                                <i class="bi bi-cpu"></i>
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'candidates:update' candidate.pk %}" class="btn btn-outline-secondary" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-5">
+                        <i class="bi bi-inbox display-4 text-muted"></i>
+                        <p class="text-muted mt-2">No se encontraron candidatos</p>
+                        <a href="{% url 'candidates:create' %}" class="btn btn-primary">
+                            Agregar primer candidato
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Paginación -->
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.departamento %}&departamento={{ request.GET.departamento }}{% endif %}{% if request.GET.especialidad %}&especialidad={{ request.GET.especialidad }}{% endif %}">
+                    Anterior
+                </a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.departamento %}&departamento={{ request.GET.departamento }}{% endif %}{% if request.GET.especialidad %}&especialidad={{ request.GET.especialidad }}{% endif %}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.departamento %}&departamento={{ request.GET.departamento }}{% endif %}{% if request.GET.especialidad %}&especialidad={{ request.GET.especialidad }}{% endif %}">
+                    Siguiente
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

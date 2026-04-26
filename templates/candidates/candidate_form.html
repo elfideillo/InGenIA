@@ -1,0 +1,206 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} Candidato{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'candidates:list' %}">Candidatos</a></li>
+            <li class="breadcrumb-item active">{% if object %}Editar{% else %}Nuevo Candidato{% endif %}</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="chart-card">
+            <h4 class="mb-4">
+                <i class="bi bi-{% if object %}pencil{% else %}person-plus{% endif %} me-2"></i>
+                {% if object %}Editar Candidato{% else %}Nuevo Candidato{% endif %}
+            </h4>
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- Información Personal -->
+                <h6 class="text-muted mb-3">Información Personal</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Nombre *</label>
+                        <input type="text" name="name" class="form-control {% if form.name.errors %}is-invalid{% endif %}"
+                               value="{{ form.name.value|default:'' }}" required>
+                        {% if form.name.errors %}
+                        <div class="invalid-feedback">{{ form.name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email *</label>
+                        <input type="email" name="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                               value="{{ form.email.value|default:'' }}" required>
+                        {% if form.email.errors %}
+                        <div class="invalid-feedback">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" name="phone" class="form-control"
+                               value="{{ form.phone.value|default:'' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">País</label>
+                        <select name="country" class="form-select">
+                            {% for value, label in form.fields.country.widget.attrs.choices|default:"" %}
+                            <option value="{{ value }}" {% if form.country.value == value %}selected{% endif %}>{{ label }}</option>
+                            {% empty %}
+                            <option value="Bolivia" {% if form.country.value == 'Bolivia' %}selected{% endif %}>Bolivia</option>
+                            <option value="Colombia" {% if form.country.value == 'Colombia' %}selected{% endif %}>Colombia</option>
+                            <option value="Chile" {% if form.country.value == 'Chile' %}selected{% endif %}>Chile</option>
+                            <option value="Perú" {% if form.country.value == 'Perú' %}selected{% endif %}>Perú</option>
+                            <option value="Argentina" {% if form.country.value == 'Argentina' %}selected{% endif %}>Argentina</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Información Profesional -->
+                <h6 class="text-muted mb-3">Información Profesional</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Posición *</label>
+                        <input type="text" name="position_applied" class="form-control"
+                               value="{{ form.position_applied.value|default:'' }}" required
+                               placeholder="Ej: Full Stack Developer">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Fuente</label>
+                        <select name="source" class="form-select">
+                            <option value="linkedin" {% if form.source.value == 'linkedin' %}selected{% endif %}>LinkedIn</option>
+                            <option value="indeed" {% if form.source.value == 'indeed' %}selected{% endif %}>Indeed</option>
+                            <option value="referral" {% if form.source.value == 'referral' %}selected{% endif %}>Referido</option>
+                            <option value="website" {% if form.source.value == 'website' %}selected{% endif %}>Sitio Web</option>
+                            <option value="university" {% if form.source.value == 'university' %}selected{% endif %}>Universidad</option>
+                            <option value="headhunter" {% if form.source.value == 'headhunter' %}selected{% endif %}>Headhunter</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Años de Experiencia</label>
+                        <input type="number" name="years_experience" class="form-control" min="0" max="50"
+                               value="{{ form.years_experience.value|default:0 }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Nivel Educativo</label>
+                        <select name="education_level" class="form-select">
+                            <option value="high_school" {% if form.education_level.value == 'high_school' %}selected{% endif %}>Bachillerato</option>
+                            <option value="technical" {% if form.education_level.value == 'technical' %}selected{% endif %}>Técnico</option>
+                            <option value="bachelor" {% if form.education_level.value == 'bachelor' %}selected{% endif %}>Licenciatura</option>
+                            <option value="master" {% if form.education_level.value == 'master' %}selected{% endif %}>Maestría</option>
+                            <option value="phd" {% if form.education_level.value == 'phd' %}selected{% endif %}>Doctorado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Certificaciones</label>
+                        <input type="number" name="certification_count" class="form-control" min="0"
+                               value="{{ form.certification_count.value|default:0 }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Skills</label>
+                        <textarea name="skills" class="form-control" rows="2"
+                                  placeholder="Python, JavaScript, AWS, Docker, React...">{{ form.skills.value|default:'' }}</textarea>
+                        <div class="form-text">Separados por coma</div>
+                    </div>
+                </div>
+
+                <!-- Historial Laboral -->
+                <h6 class="text-muted mb-3">Historial Laboral</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Empresas Anteriores</label>
+                        <input type="number" name="companies_count" class="form-control" min="0"
+                               value="{{ form.companies_count.value|default:1 }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Permanencia Promedio (meses)</label>
+                        <input type="number" name="avg_tenure_months" class="form-control" min="0"
+                               value="{{ form.avg_tenure_months.value|default:24 }}">
+                    </div>
+                </div>
+
+                <!-- Evaluaciones -->
+                <h6 class="text-muted mb-3">Evaluaciones (0-100)</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Score Técnico</label>
+                        <input type="number" name="technical_score" class="form-control" min="0" max="100"
+                               value="{{ form.technical_score.value|default:'' }}" placeholder="0-100">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Score Coding</label>
+                        <input type="number" name="coding_score" class="form-control" min="0" max="100"
+                               value="{{ form.coding_score.value|default:'' }}" placeholder="0-100">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Fit Cultural</label>
+                        <input type="number" name="cultural_fit_score" class="form-control" min="0" max="100"
+                               value="{{ form.cultural_fit_score.value|default:'' }}" placeholder="0-100">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Liderazgo (0-10)</label>
+                        <input type="number" name="leadership_score" class="form-control" min="0" max="10" step="0.1"
+                               value="{{ form.leadership_score.value|default:'' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Comunicación (0-10)</label>
+                        <input type="number" name="communication_score" class="form-control" min="0" max="10" step="0.1"
+                               value="{{ form.communication_score.value|default:'' }}">
+                    </div>
+                </div>
+
+                <!-- Notas -->
+                <div class="mb-4">
+                    <label class="form-label">Notas</label>
+                    <textarea name="notes" class="form-control" rows="3">{{ form.notes.value|default:'' }}</textarea>
+                </div>
+
+                <!-- CV -->
+                <div class="mb-4">
+                    <label class="form-label">CV (PDF)</label>
+                    <input type="file" name="cv_file" class="form-control" accept=".pdf,.doc,.docx">
+                </div>
+
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'candidates:list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> {% if object %}Guardar Cambios{% else %}Crear Candidato{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="chart-card">
+            <h5><i class="bi bi-info-circle me-2"></i>Información</h5>
+            <p class="text-muted small">
+                Completa la información del candidato. Los campos marcados con * son obligatorios.
+            </p>
+            <hr>
+            <h6>Campos importantes para ML:</h6>
+            <ul class="small text-muted">
+                <li><strong>Años de experiencia</strong> - Factor de alto peso</li>
+                <li><strong>Score técnico</strong> - Evaluación técnica</li>
+                <li><strong>Skills</strong> - Competencias técnicas</li>
+                <li><strong>Certificaciones</strong> - Credenciales</li>
+                <li><strong>Permanencia promedio</strong> - Estabilidad laboral</li>
+            </ul>
+            <hr>
+            <p class="small text-muted mb-0">
+                Una vez creado, podrás ejecutar el análisis ML para obtener una recomendación automatizada.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+años_experiencia
+certificaciones
+años_por_trabajo_prom
+ajuste_tecnico
+soft_skills
+puntuacion_entrevista
+cambios_trabajo_5años
+nivel_educativo_code
+seniority_code
+hab_Administración de Empresas
+hab_Administración de TI
+hab_Ciencias de la Computación
+hab_Estadística
+hab_Ingeniería Industrial
+hab_Ingeniería Informática
+hab_Ingeniería de Calidad
+hab_Ingeniería de Sistemas
+hab_Matemáticas
+hab_Psicología Organizacional
+hab_Recursos Humanos
+hab_Sistemas de Información
+esp_Backend
+esp_Data Analyst
+esp_DevOps
+esp_Frontend
+esp_Fullstack
+esp_HR Specialist
+esp_IT Operations
+esp_Project Manager
+esp_QA
+esp_Security
+pais_Argentina
+pais_Chile
+pais_Colombia
+pais_Costa Rica
+pais_Guatemala
+pais_México
+pais_Panamá
+pais_Perú
+pais_Uruguay
+seg_consultoria_externa
+seg_contratacion_interna
+depto_Desarrollo
+depto_QA_Testing
+depto_Análisis_Datos
+depto_Operaciones_TI
+depto_Gerencia_Proyectos
+depto_Administración_RRHH
+pos_Dev
+pos_QA
+pos_Analisis
+pos_Ops
+pos_Gerencia
+pos_RRHH
+edu_Técnico
+edu_Universitario
+edu_Postgrado
+edu_Maestría
+idioma_Español
+idioma_Inglés
+idioma_Portugués
+idioma_Francés
+idioma_Alemán
+num_idiomas
+num_habilidades
+experiencia_por_certificacion
+indice_estabilidad
+score_compuesto
+es_bilingue
+habla_ingles
+antiguedad_aplicacion
+tiene_postgrado
+exp_x_ajuste_tecnico
+exp_x_certificaciones
+soft_x_entrevista
+ratio_cambios_experiencia
+es_senior
+es_junior
+ajuste_tecnico_z
+soft_skills_z
+entrevista_z
+experiencia_z
+log_experiencia
+log_certificaciones
+perfil_tecnico_alto
+tiene_certificaciones
+experiencia_relevante

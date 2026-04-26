@@ -1,0 +1,274 @@
+{% extends 'base/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ candidate.candidato_id }} - Detalle{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard:index' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'candidates:list' %}">Candidatos</a></li>
+            <li class="breadcrumb-item active">{{ candidate.candidato_id }}</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row g-4">
+    <!-- Columna Principal -->
+    <div class="col-lg-8">
+        <!-- Header Card -->
+        <div class="chart-card mb-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
+                        <i class="bi bi-person-circle display-6 text-primary"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-1">{{ candidate.candidato_id }}</h3>
+                        <p class="text-muted mb-1">{{ candidate.especialidad_tecnica }} - {{ candidate.departamento }}</p>
+                        <div>
+                            <span class="badge bg-{% if candidate.status == 'hired' %}success{% elif candidate.status == 'rejected' %}danger{% else %}primary{% endif %}">
+                                {{ candidate.get_status_display }}
+                            </span>
+                            <span class="badge badge-{{ candidate.get_seniority_badge_class }}">
+                                {{ candidate.nivel_experiencia }}
+                            </span>
+                            {% if candidate.ml_recommendation %}
+                            <span class="badge badge-{{ candidate.get_recommendation_class }}">
+                                {{ candidate.ml_recommendation }}
+                            </span>
+                            {% endif %}
+                            {% if candidate.contratado %}
+                            <span class="badge bg-success">Contratado (Real)</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    {% if not candidate.ml_processed %}
+                    <a href="{% url 'candidates:predict' candidate.pk %}" class="btn btn-success">
+                        <i class="bi bi-cpu"></i> Procesar ML
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'candidates:update' candidate.pk %}" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil"></i> Editar
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Básica -->
+        <div class="chart-card mb-4">
+            <h5 class="mb-3"><i class="bi bi-person-vcard me-2"></i>Informacion del Candidato</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="text-muted small">Pais</label>
+                        <div>{{ candidate.pais }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Universidad</label>
+                        <div>{{ candidate.universidad|default:'-' }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Segmento de Negocio</label>
+                        <div>{{ candidate.segmento_negocio }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Idiomas</label>
+                        <div>
+                            {% for idioma in candidate.idiomas_list %}
+                            <span class="badge bg-secondary me-1">{{ idioma }}</span>
+                            {% empty %}
+                            -
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="text-muted small">Anos de Experiencia</label>
+                        <div class="fs-4 fw-bold">{{ candidate.años_experiencia|floatformat:1 }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Nivel Educativo</label>
+                        <div>{{ candidate.nivel_educativo }} - {{ candidate.titulo_obtenido|default:'N/A' }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Certificaciones</label>
+                        <div>{{ candidate.certificaciones }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Fecha de Aplicacion</label>
+                        <div>{{ candidate.fecha_aplicacion }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Habilidades Tecnicas -->
+        <div class="chart-card mb-4">
+            <h5 class="mb-3"><i class="bi bi-code-slash me-2"></i>Habilidades Tecnicas</h5>
+            {% if candidate.habilidades_tecnicas %}
+            <div>
+                {% for skill in candidate.habilidades_list %}
+                <span class="badge bg-primary bg-opacity-10 text-primary me-1 mb-1 px-3 py-2">
+                    {{ skill }}
+                </span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted">No se han registrado habilidades</p>
+            {% endif %}
+        </div>
+
+        <!-- Evaluaciones -->
+        <div class="chart-card">
+            <h5 class="mb-3"><i class="bi bi-clipboard-check me-2"></i>Evaluaciones</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="text-muted small">Ajuste Tecnico</label>
+                    <div class="d-flex align-items-center">
+                        <div class="progress flex-grow-1 me-2" style="height: 10px;">
+                            <div class="progress-bar bg-primary" style="width: {{ candidate.ajuste_tecnico|default:0 }}%"></div>
+                        </div>
+                        <span class="fw-bold">{{ candidate.ajuste_tecnico|default:0|floatformat:0 }}%</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-muted small">Soft Skills</label>
+                    <div class="d-flex align-items-center">
+                        <div class="progress flex-grow-1 me-2" style="height: 10px;">
+                            <div class="progress-bar bg-info" style="width: {{ candidate.soft_skills|default:0 }}%"></div>
+                        </div>
+                        <span class="fw-bold">{{ candidate.soft_skills|default:0|floatformat:0 }}%</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-muted small">Puntuacion Entrevista</label>
+                    <div class="d-flex align-items-center">
+                        <div class="progress flex-grow-1 me-2" style="height: 10px;">
+                            <div class="progress-bar bg-success" style="width: {{ candidate.puntuacion_entrevista|default:0 }}%"></div>
+                        </div>
+                        <span class="fw-bold">{{ candidate.puntuacion_entrevista|default:0|floatformat:0 }}%</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="text-muted small">Anos por Trabajo (Promedio)</label>
+                    <div class="fs-5 fw-bold">{{ candidate.años_por_trabajo_prom|floatformat:1 }} anos</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna Lateral -->
+    <div class="col-lg-4">
+        <!-- Score ML -->
+        <div class="chart-card mb-4 text-center">
+            <h5 class="mb-3"><i class="bi bi-cpu me-2"></i>Resultado ML</h5>
+            {% if candidate.ml_processed %}
+            <div class="mb-3">
+                <div class="display-3 fw-bold text-{% if candidate.ml_recommendation == 'RECOMENDADO' %}success{% elif candidate.ml_recommendation == 'REVISAR' %}warning{% else %}danger{% endif %}">
+                    {{ candidate.ml_score|floatformat:0 }}%
+                </div>
+                <span class="badge fs-5 badge-{{ candidate.get_recommendation_class }}">
+                    {{ candidate.ml_recommendation }}
+                </span>
+            </div>
+            <hr>
+            <div class="text-muted small">
+                <p class="mb-1">Pipeline de 2 etapas</p>
+                <p class="mb-0">Random Forest con SMOTE</p>
+            </div>
+            {% else %}
+            <div class="py-4">
+                <i class="bi bi-hourglass display-4 text-muted"></i>
+                <p class="text-muted mt-2">Pendiente de procesamiento</p>
+                <a href="{% url 'candidates:predict' candidate.pk %}" class="btn btn-success">
+                    <i class="bi bi-cpu"></i> Procesar Ahora
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Comparacion con Real -->
+        {% if candidate.ml_processed %}
+        <div class="chart-card mb-4">
+            <h5 class="mb-3"><i class="bi bi-check2-circle me-2"></i>Comparacion ML vs Real</h5>
+            <div class="text-center py-3">
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">Prediccion ML</small>
+                        <div class="badge badge-{{ candidate.get_recommendation_class }} fs-6 d-block mt-1">
+                            {{ candidate.ml_recommendation }}
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Contratado Real</small>
+                        <div class="badge {% if candidate.contratado %}bg-success{% else %}bg-secondary{% endif %} fs-6 d-block mt-1">
+                            {% if candidate.contratado %}SI{% else %}NO{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Historial de Predicciones -->
+        {% if predictions %}
+        <div class="chart-card mb-4">
+            <h5 class="mb-3"><i class="bi bi-clock-history me-2"></i>Historial ML</h5>
+            <div class="list-group list-group-flush">
+                {% for pred in predictions %}
+                <div class="list-group-item px-0">
+                    <div class="d-flex justify-content-between">
+                        <span class="badge badge-{{ pred.recommendation|lower }}">{{ pred.recommendation }}</span>
+                        <small class="text-muted">{{ pred.created_at|date:"d/m/Y H:i" }}</small>
+                    </div>
+                    <div class="mt-1 small">
+                        <span>Score: {{ pred.stage2_score|floatformat:2 }}</span>
+                        <span class="text-muted ms-2">{{ pred.processing_time_ms|floatformat:0 }}ms</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Stats -->
+        <div class="chart-card">
+            <h5 class="mb-3"><i class="bi bi-bar-chart me-2"></i>Resumen</h5>
+            <ul class="list-unstyled mb-0">
+                <li class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Total Habilidades</span>
+                    <strong>{{ candidate.habilidades_list|length }}</strong>
+                </li>
+                <li class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Cambios Trabajo (5 anos)</span>
+                    <strong>{{ candidate.cambios_trabajo_5años }}</strong>
+                </li>
+                <li class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Prom. Anos por Trabajo</span>
+                    <strong>{{ candidate.años_por_trabajo_prom|floatformat:1 }}</strong>
+                </li>
+                <li class="d-flex justify-content-between py-2">
+                    <span class="text-muted">Creado</span>
+                    <strong>{{ candidate.created_at|date:"d/m/Y" }}</strong>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+{% if candidate.notes %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="chart-card">
+            <h5 class="mb-3"><i class="bi bi-sticky me-2"></i>Notas</h5>
+            <p class="mb-0">{{ candidate.notes }}</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

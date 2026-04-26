@@ -1,0 +1,225 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Métricas del Modelo - ML{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Métricas de los Modelos ML</h2>
+        <p class="text-muted mb-0">Basado en el estudio: 8 modelos evaluados con balanceamiento SMOTE</p>
+    </div>
+</div>
+
+<!-- Modelo Principal -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="chart-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-trophy text-warning me-2"></i>
+                    Modelo Recomendado: Random Forest Balanceado
+                </h5>
+                <span class="badge bg-success">En Producción</span>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="text-center p-3 bg-light rounded">
+                        <div class="display-5 fw-bold text-primary">41.64%</div>
+                        <div class="text-muted">F1-Score</div>
+                        <div class="progress mt-2" style="height: 8px;">
+                            <div class="progress-bar" style="width: 41.64%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-3 bg-light rounded">
+                        <div class="display-5 fw-bold text-success">62.66%</div>
+                        <div class="text-muted">Recall</div>
+                        <div class="progress mt-2" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: 62.66%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-3 bg-light rounded">
+                        <div class="display-5 fw-bold text-info">0.739</div>
+                        <div class="text-muted">AUC-ROC</div>
+                        <div class="progress mt-2" style="height: 8px;">
+                            <div class="progress-bar bg-info" style="width: 73.9%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Ventajas</h6>
+                    <ul class="list-unstyled">
+                        <li><i class="bi bi-check-circle text-success me-2"></i>Balance óptimo precisión/recall</li>
+                        <li><i class="bi bi-check-circle text-success me-2"></i>Feature importance disponible</li>
+                        <li><i class="bi bi-check-circle text-success me-2"></i>Interpretable para auditorías</li>
+                        <li><i class="bi bi-check-circle text-success me-2"></i>30ms por predicción</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Configuración</h6>
+                    <ul class="list-unstyled">
+                        <li><i class="bi bi-gear me-2"></i>n_estimators: 200</li>
+                        <li><i class="bi bi-gear me-2"></i>max_depth: 15</li>
+                        <li><i class="bi bi-gear me-2"></i>class_weight: balanced</li>
+                        <li><i class="bi bi-gear me-2"></i>Balanceamiento: SMOTE</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="chart-card h-100">
+            <h5><i class="bi bi-exclamation-triangle text-warning me-2"></i>Hallazgo Crítico</h5>
+            <div class="alert alert-danger">
+                <strong>Sin balanceamiento:</strong>
+                <br>Todos los modelos son INÚTILES
+                <br>F1-Score: 0-4%
+            </div>
+            <div class="alert alert-success">
+                <strong>Con SMOTE:</strong>
+                <br>4 modelos viables
+                <br>F1-Score: 32-42%
+            </div>
+            <p class="text-muted small mb-0">
+                El desbalance de clases (4.8:1) causa que los modelos predigan siempre "no contratado",
+                obteniendo alta accuracy (82%) pero sin utilidad práctica.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Comparación de Modelos -->
+<div class="chart-card mb-4">
+    <h5 class="mb-4"><i class="bi bi-bar-chart me-2"></i>Ranking de Modelos (Con Balanceamiento)</h5>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Modelo</th>
+                    <th>F1-Score</th>
+                    <th>Recall</th>
+                    <th>Precision</th>
+                    <th>AUC-ROC</th>
+                    <th>Velocidad</th>
+                    <th>Uso Recomendado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key, m in metrics.items %}
+                <tr class="{% if key == 'random_forest' %}table-success{% endif %}">
+                    <td>
+                        {% if forloop.counter == 1 %}
+                        <span class="badge bg-warning text-dark">1</span>
+                        {% elif forloop.counter == 2 %}
+                        <span class="badge bg-secondary">2</span>
+                        {% elif forloop.counter == 3 %}
+                        <span class="badge bg-danger">3</span>
+                        {% else %}
+                        <span class="badge bg-light text-dark">{{ forloop.counter }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ m.name }}</strong>
+                        {% if key == 'random_forest' %}
+                        <span class="badge bg-primary ms-1">Activo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="progress flex-grow-1 me-2" style="height: 6px; width: 80px;">
+                                <div class="progress-bar" style="width: {{ m.f1_score|floatformat:0 }}%"></div>
+                            </div>
+                            <span>{{ m.f1_score|floatformat:2 }}%</span>
+                        </div>
+                    </td>
+                    <td>{{ m.recall|floatformat:2 }}%</td>
+                    <td>{{ m.precision|floatformat:2 }}%</td>
+                    <td>{{ m.auc_roc }}</td>
+                    <td>{{ m.speed_ms }}ms</td>
+                    <td>
+                        {% if key == 'random_forest' %}
+                        <span class="text-success">Principal</span>
+                        {% elif key == 'logistic' %}
+                        <span class="text-info">Filtrado masivo</span>
+                        {% elif key == 'ensemble' %}
+                        <span class="text-warning">Casos críticos</span>
+                        {% else %}
+                        <span class="text-muted">Especializado</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pipeline -->
+<div class="chart-card">
+    <h5 class="mb-4"><i class="bi bi-diagram-3 me-2"></i>Arquitectura del Pipeline</h5>
+
+    <div class="row text-center">
+        <div class="col-md-4">
+            <div class="p-4 border rounded bg-light">
+                <div class="display-6 text-primary mb-2">
+                    <i class="bi bi-funnel"></i>
+                </div>
+                <h6>Etapa 1: Filtrado</h6>
+                <p class="text-muted small mb-2">Regresión Logística</p>
+                <ul class="list-unstyled small">
+                    <li>Velocidad: 9.9ms</li>
+                    <li>Recall: 71.43%</li>
+                    <li>Capacidad: 4,500/hora</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-1 d-flex align-items-center justify-content-center">
+            <i class="bi bi-arrow-right display-6 text-muted"></i>
+        </div>
+        <div class="col-md-4">
+            <div class="p-4 border rounded bg-success bg-opacity-10">
+                <div class="display-6 text-success mb-2">
+                    <i class="bi bi-tree"></i>
+                </div>
+                <h6>Etapa 2: Evaluación</h6>
+                <p class="text-muted small mb-2">Random Forest</p>
+                <ul class="list-unstyled small">
+                    <li>F1-Score: 41.64%</li>
+                    <li>AUC-ROC: 0.739</li>
+                    <li>Capacidad: 2,000/hora</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-1 d-flex align-items-center justify-content-center">
+            <i class="bi bi-arrow-right display-6 text-muted"></i>
+        </div>
+        <div class="col-md-2">
+            <div class="p-4 border rounded">
+                <div class="display-6 text-dark mb-2">
+                    <i class="bi bi-person-check"></i>
+                </div>
+                <h6>Decisión</h6>
+                <p class="text-muted small mb-0">Humana Final</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-4 mb-0">
+        <i class="bi bi-lightbulb me-2"></i>
+        <strong>Paradigma Hombre-IA:</strong> La IA propone, el humano dispone.
+        El modelo reduce el 60% de trabajo repetitivo manteniendo la decisión final en manos del reclutador.
+    </div>
+</div>
+{% endblock %}
